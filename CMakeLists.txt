@@ -8,7 +8,7 @@ project(bare_url C)
 fetch_package("github:holepunchto/libutf#b22ffb0")
 fetch_package("github:holepunchto/libpunycode#e39f155")
 fetch_package("github:holepunchto/libnormalize#dce9fc1")
-fetch_package("github:holepunchto/libidna#5d240eb")
+fetch_package("github:holepunchto/libidna#b6c5dfc")
 fetch_package("github:holepunchto/liburl#0bfdd4c")
 
 add_bare_module(bare_url)

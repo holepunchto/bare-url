@@ -1,5 +1,6 @@
 require('./test/parse')
 require('./test/idna')
+require('./test/domain')
 require('./test/setters')
 require('./test/setters-injection')
 require('./test/search-params')

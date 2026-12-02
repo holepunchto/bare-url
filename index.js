@@ -238,16 +238,9 @@ class URL {
       return
     }
 
-    const protocol = this._slice(0, this._schemeEnd)
+    value = hostnameSetterInput(this._slice(0, this._schemeEnd), String(value))
 
-    value = truncateHost(protocol, String(value))
-
-    // A port cannot be set through this setter, and a value that carries one is
-    // rejected outright rather than truncated. An `@` would make the reparse
-    // read the value as credentials rather than as a host.
-    if (value.includes('@') || portSeparator(value) !== -1) return
-
-    if (value === '' && cannotHaveEmptyHost(protocol)) return
+    if (value === null) return
 
     this._update(this._replace(value, this._hostStart, this._hostEnd))
   }
@@ -459,6 +452,20 @@ function truncateHost(protocol, value) {
   return end === -1 ? value : value.slice(0, end)
 }
 
+// The part of a value that the hostname setter parses as a host, or null if the
+// setter rejects the value outright. A port cannot be set through the setter,
+// and a value that carries one is rejected rather than truncated. An `@` would
+// make the reparse read the value as credentials rather than as a host.
+function hostnameSetterInput(protocol, value) {
+  value = truncateHost(protocol, value)
+
+  if (value.includes('@') || portSeparator(value) !== -1) return null
+
+  if (value === '' && cannotHaveEmptyHost(protocol)) return null
+
+  return value
+}
+
 // Only a special scheme other than file has to have a host.
 function cannotHaveEmptyHost(protocol) {
   return protocol !== 'file' && special.has(protocol)
@@ -563,6 +570,33 @@ exports.parse = function parse(input, base) {
 // https://url.spec.whatwg.org/#dom-url-canparse
 exports.canParse = function canParse(input, base) {
   return binding.canParse(String(input), base ? String(base) : null)
+}
+
+// https://nodejs.org/api/url.html#urldomaintoasciidomain
+//
+// Node sets the domain as the hostname of a ws: URL and returns an empty string
+// if the setter rejects it.
+exports.domainToASCII = function domainToASCII(domain) {
+  domain = hostnameSetterInput('ws', String(domain))
+
+  if (domain === null) return ''
+
+  // As with the setter, the host is followed by a path, which keeps the parser
+  // from stripping trailing spaces and C0 controls that the setter would reject.
+  const href = binding.parse('ws://' + domain + '/', null, components, false)
+
+  return href === undefined ? '' : href.slice(5 /* ws:// */, -1 /* / */)
+}
+
+// https://nodejs.org/api/url.html#urldomaintounicodedomain
+exports.domainToUnicode = function domainToUnicode(domain) {
+  domain = exports.domainToASCII(domain)
+
+  if (!domain.includes('xn--')) return domain
+
+  // A domain that only the URL parser accepts, by not putting an ASCII domain
+  // through IDNA, is left in its ASCII form.
+  return binding.domainToUnicode(domain) ?? domain
 }
 
 exports.fileURLToPath = function fileURLToPath(url) {
