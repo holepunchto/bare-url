@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <bare.h>
+#include <idna.h>
 #include <js.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -400,6 +401,47 @@ bare_url_can_parse(js_env_t *env, js_callback_info_t *info) {
 }
 
 static js_value_t *
+bare_url_domain_to_unicode(js_env_t *env, js_callback_info_t *info) {
+  int err;
+
+  size_t argc = 1;
+  js_value_t *argv[1];
+
+  err = js_get_callback_info(env, info, &argc, argv, NULL, NULL);
+  assert(err == 0);
+
+  if (!bare_url__check_argc(env, argc, 1)) return NULL;
+
+  if (!bare_url__check_string(env, argv[0], "Domain must be a string")) return NULL;
+
+  utf8_t stack[BARE_URL_STACK_STRING_MAX];
+
+  bare_url_string_t domain;
+  err = bare_url__read_string(env, argv[0], stack, sizeof(stack), &domain);
+  if (err < 0) return NULL;
+
+  utf8_string_t result;
+  utf8_string_init(&result);
+
+  err = idna_url_to_unicode(utf8_string_view_init(domain.data, domain.len), &result);
+
+  bare_url__free_string(env, &domain);
+
+  // A domain that cannot be converted is reported by returning undefined, which
+  // leaves the caller to decide what to fall back to.
+  js_value_t *value = NULL;
+
+  if (err == 0) {
+    err = js_create_string_utf8(env, result.data, result.len, &value);
+    if (err < 0) value = NULL;
+  }
+
+  utf8_string_destroy(&result);
+
+  return value;
+}
+
+static js_value_t *
 bare_url_exports(js_env_t *env, js_value_t *exports) {
   int err;
 
@@ -414,6 +456,7 @@ bare_url_exports(js_env_t *env, js_value_t *exports) {
 
   V("parse", bare_url_parse)
   V("canParse", bare_url_can_parse)
+  V("domainToUnicode", bare_url_domain_to_unicode)
 #undef V
 
   return exports;

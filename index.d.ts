@@ -73,6 +73,22 @@ declare namespace URL {
   export function canParse(input: string, base?: string | URL): boolean
 
   /**
+   * Convert `domain` to its ASCII form, encoding any Unicode labels as Punycode. Matches
+   * `url.domainToASCII()` in Node.js.
+   * @param domain - The domain to convert.
+   * @returns The ASCII form of `domain`, or an empty string if `domain` is not a valid domain.
+   */
+  export function domainToASCII(domain: string): string
+
+  /**
+   * Convert `domain` to its Unicode form, decoding any Punycode labels. Matches
+   * `url.domainToUnicode()` in Node.js.
+   * @param domain - The domain to convert.
+   * @returns The Unicode form of `domain`, or an empty string if `domain` is not a valid domain.
+   */
+  export function domainToUnicode(domain: string): string
+
+  /**
    * Convert a `file:` URL to a platform-specific file path. `url` may be a `URL` instance or a
    * string.
    * @param url - The `file:` URL to convert, as a `URL` instance or a string.
