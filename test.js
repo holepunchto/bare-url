@@ -1,4 +1,5 @@
 require('./test/parse')
+require('./test/origin')
 require('./test/idna')
 require('./test/domain')
 require('./test/setters')

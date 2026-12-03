@@ -4,6 +4,11 @@ import URLSearchParams from './lib/url-search-params'
 interface URL {
   /** The full serialized URL string. Setting this property reparses the URL. */
   href: string
+  /**
+   * The serialized origin, for example `'https://example.com:8080'`, or `'null'` if the URL has an
+   * opaque origin.
+   */
+  readonly origin: string
   /** The URL scheme followed by `':'`, for example `'https:'`. */
   protocol: string
   /** The username portion of the URL, or an empty string. */

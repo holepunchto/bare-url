@@ -111,6 +111,24 @@ class URL {
     if (this._params) this._params._parse(this.search)
   }
 
+  // https://url.spec.whatwg.org/#dom-url-origin
+
+  get origin() {
+    const protocol = this._slice(0, this._schemeEnd)
+
+    if (protocol === 'blob') {
+      const url = URL.parse(this.pathname)
+
+      if (url === null || (url.protocol !== 'http:' && url.protocol !== 'https:')) return 'null'
+
+      return url.origin
+    }
+
+    if (protocol === 'file' || !special.has(protocol)) return 'null'
+
+    return protocol + '://' + this.host
+  }
+
   // https://url.spec.whatwg.org/#dom-url-protocol
 
   get protocol() {
@@ -352,6 +370,7 @@ class URL {
       __proto__: { constructor: URL },
 
       href: this.href,
+      origin: this.origin,
       protocol: this.protocol,
       username: this.username,
       password: this.password,
